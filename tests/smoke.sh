@@ -16,6 +16,7 @@ H='X-Tapeloop: 1'
 J=$(mktemp)
 
 check "index public"               $(code $L/) 200
+check "index is html"            "$(curl -s -o /dev/null -D - $L/ | grep -i '^content-type' | grep -c text/html)" 1
 check "CSP header"                 "$(curl -sI $L/ | grep -ci 'content-security-policy')" 1
 check "state needs pairing"        $(code $L/api/state) 401
 check "pair page only local"       $(code $LAN/pair.html) 404
