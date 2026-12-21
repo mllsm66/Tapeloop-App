@@ -20,6 +20,7 @@ namespace Tapeloop
         static string artKey;
         static byte[] artBytes;
         static string artType;
+        static DateTime artRetryAt;
         static DateTime nextInit;
 
         public static bool Available { get; private set; }
@@ -46,14 +47,17 @@ namespace Tapeloop
             }
             catch (Exception e)
             {
-                Log.Write("Media init failed: " + e.Message);
+                Log.Error("Media init failed", e);
                 Available = false;
             }
         }
 
+        // T for IAsyncOperation<T>, also for classes implementing it (e.g. DataReaderLoadOperation).
         static Type AsyncResult(Type t)
         {
-            return t.IsGenericType && t.Name == "IAsyncOperation`1" ? t.GetGenericArguments()[0] : null;
+            if (t.IsGenericType && t.Name == "IAsyncOperation`1") return t.GetGenericArguments()[0];
+            var i = t.GetInterfaces().FirstOrDefault(x => x.IsGenericType && x.Name == "IAsyncOperation`1");
+            return i == null ? null : i.GetGenericArguments()[0];
         }
 
         // Invokes a method declared on `type`; awaits IAsyncOperation<T> results (max 3 s).
@@ -152,40 +156,66 @@ namespace Tapeloop
                 }
                 catch (Exception e)
                 {
-                    Log.Write("Media state failed: " + e.Message);
+                    Log.Error("Media state failed", e);
                 }
             }
             return st;
         }
 
-        // Reads the thumbnail only when the track changes; returns a cache key or null.
+        // Reads the thumbnail when the track changes; retries every 3 s while the player has not provided one yet.
         static string UpdateArt(object props, string trackKey)
         {
             var key = trackKey.GetHashCode().ToString("x8");
-            if (key == artKey) return artBytes == null ? null : key;
+            if (key == artKey && (artBytes != null || DateTime.UtcNow < artRetryAt)) return artBytes == null ? null : key;
+            var firstTry = key != artKey;
             artKey = key;
             artBytes = null;
+            artRetryAt = DateTime.UtcNow.AddSeconds(3);
             try
             {
                 var thumb = props == null ? null : Get(tProps, props, "Thumbnail");
-                if (thumb == null) return null;
+                if (thumb == null) { if (firstTry) Log.Write("Artwork: player provides no thumbnail"); return null; }
                 var tRef = tProps.GetProperty("Thumbnail").PropertyType;
                 var ras = Call(tRef, thumb, "OpenReadAsync");
                 var tRas = AsyncResult(tRef.GetMethod("OpenReadAsync").ReturnType);
                 artType = (string)Get(tRas, ras, "ContentType");
+                artBytes = ReadAll(ras, tRas);
+                ((IDisposable)ras).Dispose();
+                if (artBytes == null && firstTry) Log.Write("Artwork: thumbnail is empty");
+            }
+            catch (Exception e)
+            {
+                if (firstTry) Log.Error("Artwork failed", e);
+            }
+            return artBytes == null ? null : key;
+        }
+
+        static byte[] ReadAll(object ras, Type tRas)
+        {
+            try
+            {
                 using (var stream = (Stream)asStream.Invoke(null, new[] { ras }))
                 using (var ms = new MemoryStream())
                 {
                     stream.CopyTo(ms);
-                    if (ms.Length > 0 && ms.Length < 8 * 1024 * 1024) artBytes = ms.ToArray();
+                    return ms.Length > 0 && ms.Length < 8 * 1024 * 1024 ? ms.ToArray() : null;
                 }
-                ((IDisposable)ras).Dispose();
             }
             catch (Exception e)
             {
-                Log.Write("Artwork failed: " + e.Message);
+                Log.Error("Artwork stream failed, trying DataReader", e);
             }
-            return artBytes == null ? null : key;
+            // Fallback: Windows.Storage.Streams.DataReader
+            var size = Convert.ToUInt32(Math.Min(Convert.ToUInt64(tRas.GetInterfaces().Concat(new[] { tRas })
+                .Select(t => t.GetProperty("Size")).First(pi => pi != null).GetValue(ras)), 8UL * 1024 * 1024));
+            if (size == 0) return null;
+            var tReader = Type.GetType("Windows.Storage.Streams.DataReader, Windows.Storage.Streams" + Wrt, true);
+            var reader = Activator.CreateInstance(tReader, ras);
+            var got = Convert.ToUInt32(Call(tReader, reader, "LoadAsync", size));
+            var bytes = new byte[got];
+            tReader.GetMethod("ReadBytes").Invoke(reader, new object[] { bytes });
+            ((IDisposable)reader).Dispose();
+            return bytes.Length > 0 ? bytes : null;
         }
 
         public static byte[] Art(string key, out string contentType)
@@ -220,7 +250,7 @@ namespace Tapeloop
                 }
                 catch (Exception e)
                 {
-                    Log.Write("Command failed: " + e.Message);
+                    Log.Error("Command failed", e);
                 }
                 return false;
             }

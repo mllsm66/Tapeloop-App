@@ -38,7 +38,7 @@ Das Programm braucht kaum Ressourcen: Es arbeitet nur, wenn die Web-App offen is
 ## Einrichten
 
 1. `Tapeloop-Setup.exe` herunterladen und installieren. Windows zeigt beim ersten Start eventuell „Unbekannter Herausgeber“ an, weil der Installer nicht signiert ist: **Weitere Informationen → Trotzdem ausführen**.
-2. Nach der Installation erscheint das Symbol in der Taskleiste. **Doppelklick** darauf öffnet die Kopplungsseite im Browser.
+2. Nach der Installation öffnet sich die Kopplungsseite automatisch im Browser. Später geht das per **Doppelklick** auf das Symbol in der Taskleiste.
 3. Den QR-Code mit der iPhone-Kamera scannen. Safari öffnet die Web-App.
 4. In Safari **Teilen → Zum Home-Bildschirm**.
 5. Tapeloop vom Home-Bildschirm öffnen und den 6-stelligen Code von der Kopplungsseite eingeben.
@@ -56,7 +56,8 @@ Der Code gilt 5 Minuten und nur einmal. Nach 5 falschen Versuchen ist er ungült
 
 - Windows 10 (Version 1809 oder neuer) oder Windows 11, 64 Bit
 - iPhone im **gleichen Netzwerk** wie der PC
-- Windows-Netzwerkprofil **Privat**. In öffentlichen Netzen blockiert die Firewall-Regel den Zugriff absichtlich. Ändern unter *Einstellungen → Netzwerk und Internet → Eigenschaften → Netzwerkprofil*.
+- Windows-Netzwerkprofil **Privat**. In öffentlichen Netzen blockiert die Firewall-Regel den Zugriff absichtlich. Die Kopplungsseite warnt, wenn das Netzwerk auf „Öffentlich“ steht. Ändern unter *Einstellungen → Netzwerk und Internet → Eigenschaften → Netzwerkprofil*.
+- **In Schul-, Uni-, Firmen- oder öffentlichen Netzen das Netzwerk nicht auf „Privat“ stellen.** Sonst ist dein PC für alle anderen in diesem Netz sichtbar. Tapeloop ist fürs Heimnetz gedacht.
 
 ## Fehlerbehebung
 
@@ -65,6 +66,7 @@ Der Code gilt 5 Minuten und nur einmal. Nach 5 falschen Versuchen ist er ungült
 | iPhone zeigt „PC nicht erreichbar“ | Läuft Tapeloop (Symbol in der Taskleiste)? Gleiches WLAN? Netzwerkprofil „Privat“? |
 | Kopplungsseite warnt „nur auf diesem PC erreichbar“ | Tapeloop neu installieren. Der Installer richtet die Freigabe für Port 47811 ein. |
 | Kein Apple-Music-Lautstärkeregler | Der Regler erscheint, sobald Apple Music Ton ausgibt. |
+| Kein Cover | Manche Apps liefern Cover erst nach ein paar Sekunden oder gar nicht. Tapeloop fragt alle 3 Sekunden erneut. |
 | Spulen geht nicht | Manche Apps erlauben das Spulen über Windows nicht. Der Regler ist dann ausgegraut. |
 
 Ein Protokoll liegt unter `%APPDATA%\Tapeloop\log.txt`. Es enthält nur technische Fehlermeldungen, keine Titel und keine Codes.

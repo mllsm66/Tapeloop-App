@@ -24,6 +24,7 @@ check "pairinfo only local"        $(code $LAN/api/pairinfo) 404
 check "DNS rebinding blocked"    $(code -H "Host: evil.example:47811" $L/api/pairinfo) 421
 check "rebinding on static"      $(code -H "Host: evil.example" $L/) 421
 check "pair page local"            $(code $L/pair.html) 200
+check "pairinfo has network flag" "$(curl -s $L/api/pairinfo | grep -c publicNet)" 1
 check "pair without header"        $(code -X POST -d "" "$L/api/pair?code=000000") 403
 PIN=$(curl -s $L/api/pairinfo | python3 -c 'import sys,json;print(json.load(sys.stdin)["code"])')
 WRONG=$(printf '%06d' $(( (10#$PIN + 1) % 1000000 )))

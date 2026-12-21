@@ -8,6 +8,7 @@ async function load() {
   if (!r.ok) return;
   const info = await r.json();
   $('warn').hidden = info.lan;
+  $('publicNet').hidden = info.publicNet !== true;
   $('url').textContent = info.url;
   const qr = qrcode(0, 'M');
   qr.addData(info.url);

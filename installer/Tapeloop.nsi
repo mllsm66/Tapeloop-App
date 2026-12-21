@@ -25,6 +25,8 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !define MUI_ICON "..\build\app.ico"
 !define MUI_UNICON "..\build\app.ico"
 !define MUI_ABORTWARNING
+!define MUI_FINISHPAGE_TITLE "Tapeloop ist installiert"
+!define MUI_FINISHPAGE_TEXT "Nach dem Start öffnet sich die Kopplungsseite im Browser.$\r$\n$\r$\nWichtig: Tapeloop funktioniert nur, wenn das Netzwerk in Windows als $\"Privat$\" eingestellt ist, also zu Hause.$\r$\n$\r$\nIn Schul-, Uni-, Firmen- oder öffentlichen Netzen das Netzwerk bitte nicht auf $\"Privat$\" stellen: Dann wäre dein PC für andere in diesem Netz sichtbar."
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "${APP} jetzt starten"
 !define MUI_FINISHPAGE_RUN_FUNCTION StartApp
@@ -73,7 +75,7 @@ Section "${APP}" SecMain
 SectionEnd
 
 Section "Mit Windows starten" SecAutostart
-  WriteRegStr HKCU "${RUNKEY}" "${APP}" '"$INSTDIR\${APP}.exe"'
+  WriteRegStr HKCU "${RUNKEY}" "${APP}" '"$INSTDIR\${APP}.exe" --autostart'
 SectionEnd
 
 Section "Uninstall"
