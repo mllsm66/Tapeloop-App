@@ -20,6 +20,8 @@ check "CSP header"                 "$(curl -sI $L/ | grep -ci 'content-security-
 check "state needs pairing"        $(code $L/api/state) 401
 check "pair page only local"       $(code $LAN/pair.html) 404
 check "pairinfo only local"        $(code $LAN/api/pairinfo) 404
+check "DNS rebinding blocked"    $(code -H "Host: evil.example:47811" $L/api/pairinfo) 421
+check "rebinding on static"      $(code -H "Host: evil.example" $L/) 421
 check "pair page local"            $(code $L/pair.html) 200
 check "pair without header"        $(code -X POST -d "" "$L/api/pair?code=000000") 403
 PIN=$(curl -s $L/api/pairinfo | python3 -c 'import sys,json;print(json.load(sys.stdin)["code"])')
