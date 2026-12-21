@@ -65,7 +65,7 @@ namespace Tapeloop
         // Invokes a method declared on `type`; awaits IAsyncOperation<T> results (max 3 s).
         static object Call(Type type, object target, string name, params object[] args)
         {
-            var m = type.GetMethod(name);
+            var m = Method(type, name);
             var r = m.Invoke(target, args);
             var resType = AsyncResult(m.ReturnType);
             if (resType == null || r == null) return r;
@@ -74,9 +74,20 @@ namespace Tapeloop
             return task.GetType().GetProperty("Result").GetValue(task);
         }
 
+        // Interface types do not report members of the interfaces they extend (e.g. ContentType on
+        // IRandomAccessStreamWithContentType comes from IContentTypeProvider), so search those too.
         static object Get(Type type, object target, string name)
         {
-            return type.GetProperty(name).GetValue(target);
+            var p = type.GetProperty(name) ?? type.GetInterfaces().Select(i => i.GetProperty(name)).FirstOrDefault(x => x != null);
+            if (p == null) throw new MissingMemberException(type.Name, name);
+            return p.GetValue(target);
+        }
+
+        static MethodInfo Method(Type type, string name)
+        {
+            var m = type.GetMethod(name) ?? type.GetInterfaces().Select(i => i.GetMethod(name)).FirstOrDefault(x => x != null);
+            if (m == null) throw new MissingMethodException(type.Name, name);
+            return m;
         }
 
         // Apple Music wins whenever it has a session, even paused; otherwise Windows' current session.
@@ -182,7 +193,7 @@ namespace Tapeloop
                 if (thumb == null) { if (firstTry) Log.Write("Artwork: player provides no thumbnail"); return null; }
                 var tRef = tProps.GetProperty("Thumbnail").PropertyType;
                 var ras = Call(tRef, thumb, "OpenReadAsync");
-                var tRas = AsyncResult(tRef.GetMethod("OpenReadAsync").ReturnType);
+                var tRas = AsyncResult(Method(tRef, "OpenReadAsync").ReturnType);
                 artType = (string)Get(tRas, ras, "ContentType");
                 artBytes = ReadAll(ras, tRas);
                 ((IDisposable)ras).Dispose();
@@ -211,14 +222,13 @@ namespace Tapeloop
                 Log.Error("Artwork stream failed, trying DataReader", e);
             }
             // Fallback: Windows.Storage.Streams.DataReader
-            var size = Convert.ToUInt32(Math.Min(Convert.ToUInt64(tRas.GetInterfaces().Concat(new[] { tRas })
-                .Select(t => t.GetProperty("Size")).First(pi => pi != null).GetValue(ras)), 8UL * 1024 * 1024));
+            var size = Convert.ToUInt32(Math.Min(Convert.ToUInt64(Get(tRas, ras, "Size")), 8UL * 1024 * 1024));
             if (size == 0) return null;
             var tReader = Type.GetType("Windows.Storage.Streams.DataReader, Windows.Storage.Streams" + Wrt, true);
             var reader = Activator.CreateInstance(tReader, ras);
             var got = Convert.ToUInt32(Call(tReader, reader, "LoadAsync", size));
             var bytes = new byte[got];
-            tReader.GetMethod("ReadBytes").Invoke(reader, new object[] { bytes });
+            Method(tReader, "ReadBytes").Invoke(reader, new object[] { bytes });
             ((IDisposable)reader).Dispose();
             return bytes.Length > 0 ? bytes : null;
         }

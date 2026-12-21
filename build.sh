@@ -2,7 +2,7 @@
 # Builds dist/Tapeloop-Setup.exe on Linux: needs mono-devel (mcs), nsis, librsvg2-bin, imagemagick.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="${VERSION:-0.0.5}"
+VERSION="${VERSION:-0.0.6}"
 rm -rf build dist && mkdir -p build/web build/ico dist
 
 # Icons from the logo
