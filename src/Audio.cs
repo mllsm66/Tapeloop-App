@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -19,19 +20,38 @@ namespace Tapeloop
             return WithEndpoint(ep => { ep.SetMasterVolumeLevelScalar(Clamp(v), ref NoContext); return (float?)1f; }) != null;
         }
 
-        // Volume-mixer level of Apple Music, null when it has no audio session.
+        static DateTime nextSetLog;
+
+        // Volume-mixer level of Apple Music (an active session wins), null when it has no audio session.
         public static float? AppleMusicVolume()
         {
-            float? found = null;
-            ForEachAppleMusicSession(sv => { float v; sv.GetMasterVolume(out v); if (found == null) found = v; });
-            return found;
+            float? any = null, active = null;
+            ForEachAppleMusicSession((sv, state) =>
+            {
+                float v;
+                sv.GetMasterVolume(out v);
+                if (any == null) any = v;
+                if (state == 1 && active == null) active = v;
+            });
+            return active ?? any;
         }
 
         public static bool SetAppleMusicVolume(float v)
         {
-            var any = false;
-            ForEachAppleMusicSession(sv => { sv.SetMasterVolume(Clamp(v), ref NoContext); any = true; });
-            return any;
+            var info = new List<string>();
+            ForEachAppleMusicSession((sv, state) =>
+            {
+                sv.SetMasterVolume(Clamp(v), ref NoContext);
+                float back;
+                sv.GetMasterVolume(out back);
+                info.Add("state " + state + " -> " + back.ToString("0.00"));
+            });
+            if (DateTime.UtcNow > nextSetLog) // diagnostics, at most every 10 s
+            {
+                nextSetLog = DateTime.UtcNow.AddSeconds(10);
+                Log.Write("Apple Music volume " + v.ToString("0.00") + ": " + info.Count + " session(s) [" + string.Join(", ", info) + "]");
+            }
+            return info.Count > 0;
         }
 
         static float Clamp(float v)
@@ -61,7 +81,7 @@ namespace Tapeloop
             }
             catch (Exception e)
             {
-                Log.Write("Endpoint volume failed: " + e.Message);
+                Log.Error("Endpoint volume failed", e);
                 return null;
             }
             finally
@@ -70,7 +90,7 @@ namespace Tapeloop
             }
         }
 
-        static void ForEachAppleMusicSession(Action<ISimpleAudioVolume> f)
+        static void ForEachAppleMusicSession(Action<ISimpleAudioVolume, int> f)
         {
             IMMDeviceEnumerator en = null;
             IMMDevice dev = null;
@@ -92,7 +112,10 @@ namespace Tapeloop
                         sessions.GetSession(i, out ctl);
                         uint pid;
                         ((IAudioSessionControl2)ctl).GetProcessId(out pid);
-                        if (pid != 0 && IsAppleMusicProcess((int)pid)) f((ISimpleAudioVolume)ctl);
+                        if (pid == 0 || !IsAppleMusicProcess((int)pid)) continue;
+                        int state;
+                        ((IAudioSessionControl2)ctl).GetState(out state);
+                        if (state != 2) f((ISimpleAudioVolume)ctl, state); // 2 = expired session
                     }
                     catch (Exception) { /* session vanished meanwhile */ }
                     finally { Release(ctl); }
@@ -100,7 +123,7 @@ namespace Tapeloop
             }
             catch (Exception e)
             {
-                Log.Write("Session volume failed: " + e.Message);
+                Log.Error("Session volume failed", e);
             }
             finally
             {

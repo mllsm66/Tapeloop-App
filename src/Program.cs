@@ -38,6 +38,7 @@ namespace Tapeloop
                     return 1;
                 }
                 if (args.Contains("--headless")) { Thread.Sleep(Timeout.Infinite); return 0; } // test mode
+                if (!args.Contains("--autostart") && Pairing.DeviceCount == 0) OpenPairPage(); // e.g. right after setup
                 RunTray();
             }
             return 0;
@@ -101,7 +102,7 @@ namespace Tapeloop
         {
             using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
             {
-                if (on) k.SetValue("Tapeloop", "\"" + Application.ExecutablePath + "\"");
+                if (on) k.SetValue("Tapeloop", "\"" + Application.ExecutablePath + "\" --autostart");
                 else k.DeleteValue("Tapeloop", false);
             }
         }
@@ -110,6 +111,13 @@ namespace Tapeloop
     static class Log
     {
         static readonly object Gate = new object();
+
+        // Reflection wraps errors in TargetInvocationException; log the real cause.
+        public static void Error(string context, Exception e)
+        {
+            var b = e.GetBaseException();
+            Write(context + ": " + b.GetType().Name + ": " + b.Message);
+        }
 
         public static void Write(string msg)
         {

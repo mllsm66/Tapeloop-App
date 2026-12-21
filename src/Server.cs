@@ -82,6 +82,22 @@ namespace Tapeloop
             return "http://localhost:" + Port + "/";
         }
 
+        // True when a connected network is "Public" in Windows (the firewall rule then blocks the iPhone).
+        static bool? PublicNetwork()
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT) return null; // COM only on Windows (tests run on Mono)
+            try
+            {
+                var t = Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B")); // NetworkListManager
+                var nlm = Activator.CreateInstance(t);
+                var nets = (System.Collections.IEnumerable)t.InvokeMember("GetNetworks", BindingFlags.InvokeMethod, null, nlm, new object[] { 1 });
+                foreach (var n in nets)
+                    if (Convert.ToInt32(n.GetType().InvokeMember("GetCategory", BindingFlags.InvokeMethod, null, n, null)) == 0) return true;
+                return false;
+            }
+            catch (Exception e) { Log.Error("Network category failed", e); return null; }
+        }
+
         static void Handle(HttpListenerContext ctx)
         {
             var req = ctx.Request;
@@ -132,7 +148,8 @@ namespace Tapeloop
                     var code = Pairing.NewCode(out exp);
                     SendJson(res, new Dictionary<string, object> {
                         { "code", code }, { "url", LanUrl() }, { "lan", LanEnabled },
-                        { "seconds", (int)(exp - DateTime.UtcNow).TotalSeconds }, { "devices", Pairing.DeviceCount } });
+                        { "seconds", (int)(exp - DateTime.UtcNow).TotalSeconds }, { "devices", Pairing.DeviceCount },
+                        { "publicNet", PublicNetwork() } });
                     return;
                 }
 
@@ -179,7 +196,7 @@ namespace Tapeloop
             }
             catch (Exception e)
             {
-                Log.Write("Request failed: " + e.Message);
+                Log.Error("Request failed", e);
                 try { Status(res, 500); } catch (Exception) { }
             }
         }
