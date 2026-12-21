@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mllsm66/Tapeloop/releases/latest/download/Tapeloop-Setup.exe">
+  <a href="https://github.com/mllsm66/Tapeloop-App/releases/latest/download/Tapeloop-Setup.exe">
     <img src="https://img.shields.io/badge/Download-Tapeloop--Setup.exe-0D1226?style=for-the-badge" alt="Download Tapeloop-Setup.exe">
   </a>
 </p>
