@@ -94,6 +94,11 @@ namespace Tapeloop
                 res.Headers["Content-Security-Policy"] = Csp;
                 res.Headers["Cache-Control"] = "no-store";
 
+                // DNS rebinding: a website must not reach us under its own domain name (only IPs or localhost).
+                IPAddress hostIp;
+                var host = req.Url.Host.Trim('[', ']');
+                if (host != "localhost" && !IPAddress.TryParse(host, out hostIp)) { Status(res, 421); return; }
+
                 var path = req.Url.AbsolutePath;
                 var local = IPAddress.IsLoopback(req.RemoteEndPoint.Address);
                 var get = req.HttpMethod == "GET";

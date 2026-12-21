@@ -2,7 +2,7 @@
 # Builds dist/Tapeloop-Setup.exe on Linux: needs mono-devel (mcs), nsis, librsvg2-bin, imagemagick.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-0.0.2}"
 rm -rf build dist && mkdir -p build/web build/ico dist
 
 # Icons from the logo
@@ -15,10 +15,10 @@ cp web/* assets/logo.svg build/web/
 
 # Exe for the .NET Framework 4.8 that ships with Windows 10/11
 res=(); for f in build/web/*; do res+=("-resource:$f,web/$(basename "$f")"); done
-sed -i "s/AssemblyVersion(\"[0-9.]*\")/AssemblyVersion(\"$VERSION.0\")/; s/AssemblyFileVersion(\"[0-9.]*\")/AssemblyFileVersion(\"$VERSION.0\")/" src/Program.cs
+printf '[assembly: System.Reflection.AssemblyVersion("%s.0")]\n[assembly: System.Reflection.AssemblyFileVersion("%s.0")]\n' "$VERSION" "$VERSION" > build/Version.cs
 mcs -sdk:4.8 -target:winexe -optimize+ -nologo -out:build/Tapeloop.exe -win32icon:build/app.ico \
     -r:System.dll -r:System.Core.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll \
-    "${res[@]}" src/*.cs
+    "${res[@]}" src/*.cs build/Version.cs
 cp src/Tapeloop.exe.config build/
 
 # Installer
