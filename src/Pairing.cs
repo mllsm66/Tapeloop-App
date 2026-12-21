@@ -71,6 +71,12 @@ namespace Tapeloop
             lock (Gate) return tokenHashes.Contains(Hash(token));
         }
 
+        public static void Forget(string token)
+        {
+            lock (Gate)
+                if (tokenHashes.Remove(Hash(token))) Save();
+        }
+
         public static void ForgetAll()
         {
             lock (Gate)

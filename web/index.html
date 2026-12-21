@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Tapeloop">
@@ -19,7 +19,13 @@
   <div class="glow" id="glow" aria-hidden="true"></div>
 
   <main id="player" hidden>
-    <p class="source" id="source"></p>
+    <div class="top">
+      <span></span>
+      <p class="source" id="source"></p>
+      <button class="icon-btn small" id="openSettings" aria-label="Einstellungen">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
 
     <div class="art-wrap">
       <img class="art" id="art" alt="" hidden>
@@ -76,6 +82,30 @@
       <p class="error" id="pairError" role="alert"></p>
     </form>
   </main>
+
+  <div class="sheet-backdrop" id="backdrop" hidden></div>
+  <section class="sheet" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="sheet-handle" id="sheetHandle">
+      <div class="grabber" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <h2 id="settingsTitle">Einstellungen</h2>
+        <button class="done" id="closeSettings">Fertig</button>
+      </header>
+    </div>
+    <div class="group">
+      <label class="row">
+        <span>Auf Sperrbildschirm anzeigen</span>
+        <input type="checkbox" role="switch" class="switch" id="lockscreen">
+      </label>
+    </div>
+    <p class="footnote">Titel und Steuerung erscheinen auf dem Sperrbildschirm und im Kontrollzentrum. Dafür spielt Tapeloop auf dem iPhone eine stille Tonspur ab. Andere Audio-Apps auf dem iPhone werden dabei pausiert, und der Akku wird etwas mehr beansprucht.</p>
+    <div class="group">
+      <div class="row"><span>Gekoppelt mit</span><span class="value" id="pcName">–</span></div>
+      <button class="row destructive" id="unpair">Entkoppeln</button>
+    </div>
+  </section>
+
+  <audio id="silence" src="/silence.wav" loop preload="auto" playsinline></audio>
 
   <p class="offline" id="offline" role="status" hidden>PC nicht erreichbar. Läuft Tapeloop und bist du im gleichen WLAN?</p>
 </body>

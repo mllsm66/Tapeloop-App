@@ -18,7 +18,7 @@
 <p align="center">
   <img src="docs/player.png" width="250" alt="Wiedergabe im dunklen Modus">
   <img src="docs/player-light.png" width="250" alt="Wiedergabe im hellen Modus">
-  <img src="docs/pair-iphone.png" width="250" alt="Kopplung auf dem iPhone">
+  <img src="docs/settings.png" width="250" alt="Einstellungen">
 </p>
 
 ## Was es kann
@@ -26,6 +26,8 @@
 - Play/Pause, vor, zurück und Spulen, mit Titel, Interpret und Cover
 - Lautstärke des PCs und von Apple Music getrennt regeln
 - Steuert jede Wiedergabe am PC (Spotify, Browser, VLC …). Läuft Apple Music, hat Apple Music immer Vorrang, auch wenn es pausiert ist
+- Optional auf dem Sperrbildschirm und im Kontrollzentrum des iPhones (Einstellungen → „Auf Sperrbildschirm anzeigen“)
+- Einstellungen mit Anzeige des gekoppelten PCs und „Entkoppeln“
 - Hell und dunkel, passend zum iPhone
 - Kein App Store, kein Konto, keine Cloud: alles bleibt im Heimnetz
 
@@ -50,6 +52,7 @@ Der Code gilt 5 Minuten und nur einmal. Nach 5 falschen Versuchen ist er ungült
 - **iPhone koppeln …** – Kopplungsseite öffnen
 - **Alle iPhones abmelden** – alle gekoppelten Geräte entfernen
 - **Mit Windows starten** – Autostart an/aus
+- **Protokoll öffnen** – zeigt das Fehlerprotokoll im Editor
 - **Beenden**
 
 ## Voraussetzungen
@@ -66,7 +69,7 @@ Der Code gilt 5 Minuten und nur einmal. Nach 5 falschen Versuchen ist er ungült
 | iPhone zeigt „PC nicht erreichbar“ | Läuft Tapeloop (Symbol in der Taskleiste)? Gleiches WLAN? Netzwerkprofil „Privat“? |
 | Kopplungsseite warnt „nur auf diesem PC erreichbar“ | Tapeloop neu installieren. Der Installer richtet die Freigabe für Port 47811 ein. |
 | Kein Apple-Music-Lautstärkeregler | Der Regler erscheint, sobald Apple Music Ton ausgibt. |
-| Kein Cover | Manche Apps liefern Cover erst nach ein paar Sekunden oder gar nicht. Tapeloop fragt alle 3 Sekunden erneut. |
+| Kein Cover | Manche Apps liefern Cover erst nach ein paar Sekunden oder gar nicht. Tapeloop fragt alle 3 Sekunden erneut; bei Apple Music sucht es das Cover zusätzlich über die iTunes-Suche. |
 | Spulen geht nicht | Manche Apps erlauben das Spulen über Windows nicht. Der Regler ist dann ausgegraut. |
 
 Ein Protokoll liegt unter `%APPDATA%\Tapeloop\log.txt`. Es enthält nur technische Fehlermeldungen, keine Titel und keine Codes.
@@ -77,7 +80,9 @@ Ein Protokoll liegt unter `%APPDATA%\Tapeloop\log.txt`. Es enthält nur technisc
 - Steuern darf nur ein gekoppeltes Gerät. Es bekommt ein zufälliges Token als HttpOnly-Cookie. Auf dem PC liegen nur SHA-256-Hashes davon (`%APPDATA%\Tapeloop\devices.txt`).
 - Die Kopplungsseite und der Code sind nur am PC selbst abrufbar, nicht aus dem Netz.
 - Die Verbindung im Heimnetz ist unverschlüsselt (HTTP). Wer im selben WLAN mitschneidet, könnte das Token sehen. Für ein Heimnetz ist das vertretbar; in fremden Netzen bleibt der Zugriff durch die Firewall gesperrt.
-- Es werden keine Daten an Dritte gesendet. Keine Tracker, keine externen Schriften oder Skripte.
+- Liefert Apple Music kein Cover an Windows, fragt Tapeloop es bei Apples öffentlicher iTunes-Suche ab (`itunes.apple.com`, Bilder von `mzstatic.com`). Dabei gehen nur Titel, Interpret und Album des gerade laufenden Apple-Music-Titels an Apple, sonst nichts und an niemanden sonst.
+- Keine Tracker, keine externen Schriften oder Skripte in der Web-App.
+- „Auf Sperrbildschirm anzeigen“ spielt auf dem iPhone eine stille Tonspur ab, damit iOS die Steuerung anzeigt. Andere Audio-Apps auf dem iPhone werden dabei pausiert.
 
 ## Selbst bauen
 

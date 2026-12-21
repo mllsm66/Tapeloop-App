@@ -161,7 +161,17 @@ namespace Tapeloop
                     var st = Media.State();
                     st["vol"] = Audio.SystemVolume();
                     st["appVol"] = Audio.AppleMusicVolume();
+                    st["pc"] = Environment.MachineName;
+                    if (st["appVol"] == null && Media.IsAppleMusic(Media.LastAumid)) Audio.DumpSessionsIfMissing();
                     SendJson(res, st);
+                    return;
+                }
+
+                if (post && path == "/api/unpair")
+                {
+                    Pairing.Forget(cookie.Value);
+                    res.Headers.Add("Set-Cookie", "tl=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
+                    Status(res, 204);
                     return;
                 }
 
@@ -216,6 +226,7 @@ namespace Tapeloop
                 case ".css": return "text/css; charset=utf-8";
                 case ".png": return "image/png";
                 case ".svg": return "image/svg+xml";
+                case ".wav": return "audio/wav";
                 case ".webmanifest": return "application/manifest+json";
                 default: return "application/octet-stream";
             }

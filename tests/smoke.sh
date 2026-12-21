@@ -36,11 +36,14 @@ check "pair with right code"       $(code -c $J -X POST -d "" -H "$H" "$LAN/api/
 check "cookie HttpOnly+Strict"     "$(grep -c '#HttpOnly_' $J)" 1
 check "code is single-use"         $(code -X POST -d "" -H "$H" "$LAN/api/pair?code=$PIN") 403
 check "state with cookie"          $(code -b $J $LAN/api/state) 200
-check "state body"                 "$(curl -s -b $J $LAN/api/state)" '{"hasMedia":false,"vol":null,"appVol":null}'
+check "state body"                 "$(curl -s -b $J $LAN/api/state | sed 's/"pc":"[^"]*"/"pc":"X"/')" '{"hasMedia":false,"vol":null,"appVol":null,"pc":"X"}'
 check "cmd without header"         $(code -b $J -X POST -d "" "$LAN/api/cmd?a=next") 403
 check "cmd unknown action"         $(code -b $J -X POST -d "" -H "$H" "$LAN/api/cmd?a=rm") 400
 check "cmd no media"               $(code -b $J -X POST -d "" -H "$H" "$LAN/api/cmd?a=next") 409
 check "forged cookie"              $(code -b 'tl=AAAA' $LAN/api/state) 401
 check "unknown path"               $(code --path-as-is -b $J "$LAN/../../etc/passwd") 404
-check "device hash stored"         "$(wc -l < $HOME/.config/Tapeloop/devices.txt)" 1
+check "unpair without header"    $(code -b $J -X POST -d "" "$LAN/api/unpair") 403
+check "unpair"                   $(code -b $J -X POST -d "" -H "$H" "$LAN/api/unpair") 204
+check "token dead after unpair"  $(code -b $J $LAN/api/state) 401
+check "device list empty after unpair" "$(wc -l < $HOME/.config/Tapeloop/devices.txt)" 0
 exit $fail

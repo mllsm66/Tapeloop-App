@@ -60,6 +60,12 @@ namespace Tapeloop
                     Pairing.ForgetAll();
             });
             menu.Items.Add(autostart);
+            menu.Items.Add("Protokoll öffnen", null, (s, e) =>
+            {
+                var file = Path.Combine(DataDir, "log.txt");
+                if (!File.Exists(file)) Log.Write("Protokoll angelegt");
+                try { Process.Start("notepad.exe", "\"" + file + "\""); } catch (Exception ex) { Log.Error("Opening log failed", ex); }
+            });
             autostart.Click += (s, e) => { SetAutostart(!autostart.Checked); autostart.Checked = AutostartEnabled(); };
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Beenden", null, (s, e) => Application.Exit());
