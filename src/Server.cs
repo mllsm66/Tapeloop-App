@@ -105,10 +105,11 @@ namespace Tapeloop
                 var post = req.HttpMethod == "POST";
                 byte[] file;
 
-                if (get && Files.TryGetValue(path == "/" ? "/index.html" : path, out file))
+                var filePath = path == "/" ? "/index.html" : path;
+                if (get && Files.TryGetValue(filePath, out file))
                 {
-                    if (LocalOnly.Contains(path) && !local) { Status(res, 404); return; }
-                    Send(res, 200, MimeType(path), file);
+                    if (LocalOnly.Contains(filePath) && !local) { Status(res, 404); return; }
+                    Send(res, 200, MimeType(filePath), file);
                     return;
                 }
 
