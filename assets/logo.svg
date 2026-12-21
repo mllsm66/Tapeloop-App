@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26315C"/>
+      <stop offset="1" stop-color="#0D1226"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <!-- tape loop: two reels joined by the tape -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round">
+    <circle cx="330" cy="500" r="118"/>
+    <circle cx="694" cy="500" r="118"/>
+    <path d="M330 618h364"/>
+  </g>
+  <!-- play inside the right reel -->
+  <path d="M672 456L752 500L672 544Z" fill="#5EEAD4" stroke="#5EEAD4" stroke-width="18" stroke-linejoin="round"/>
+</svg>
