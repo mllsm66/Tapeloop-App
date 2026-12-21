@@ -15,7 +15,8 @@ function fmt(s) {
 
 async function poll() {
   clearTimeout(timer);
-  if (document.hidden) return;
+  const silence = $('silence');
+  if (document.hidden && silence.paused) return; // keep polling only for the lock screen
   try {
     const r = await fetch('/api/state', { cache: 'no-store' });
     if (r.status === 401) return show('pair');
@@ -24,10 +25,11 @@ async function poll() {
     $('offline').hidden = true;
     show('player');
     render();
+    syncLockScreen();
   } catch (e) {
     $('offline').hidden = false;
   }
-  timer = setTimeout(poll, 1000);
+  timer = setTimeout(poll, document.hidden ? 2000 : 1000);
 }
 
 function show(view) {
@@ -134,6 +136,115 @@ $('pairForm').addEventListener('submit', async (e) => {
     $('pairError').textContent = 'PC nicht erreichbar.';
   }
 });
+
+// ---- Settings sheet ----
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+};
+let lockOn = store.get('tapeloop.lockscreen') === '1';
+$('lockscreen').checked = lockOn;
+
+function openSettings() {
+  $('pcName').textContent = (state && state.pc) || '–';
+  $('backdrop').hidden = false;
+  $('settings').hidden = false;
+  requestAnimationFrame(() => { document.body.classList.add('sheet-open'); });
+}
+function closeSettings() {
+  document.body.classList.remove('sheet-open');
+  $('settings').style.transform = '';
+  setTimeout(() => { $('settings').hidden = true; $('backdrop').hidden = true; }, 350);
+}
+$('openSettings').addEventListener('click', openSettings);
+$('closeSettings').addEventListener('click', closeSettings);
+$('backdrop').addEventListener('click', closeSettings);
+
+// Swipe the sheet down to close it.
+let dragY = null;
+$('sheetHandle').addEventListener('touchstart', (e) => { dragY = e.touches[0].clientY; }, { passive: true });
+$('sheetHandle').addEventListener('touchmove', (e) => {
+  if (dragY == null) return;
+  const dy = Math.max(0, e.touches[0].clientY - dragY);
+  $('settings').style.transition = 'none';
+  $('settings').style.transform = 'translateY(' + dy + 'px)';
+}, { passive: true });
+$('sheetHandle').addEventListener('touchend', (e) => {
+  if (dragY == null) return;
+  const dy = e.changedTouches[0].clientY - dragY;
+  dragY = null;
+  $('settings').style.transition = '';
+  if (dy > 90) closeSettings(); else $('settings').style.transform = '';
+});
+
+$('lockscreen').addEventListener('change', (e) => {
+  lockOn = e.target.checked;
+  store.set('tapeloop.lockscreen', lockOn ? '1' : '0');
+  lastMeta = '';
+  if (lockOn) $('silence').play().catch(() => {}); // must start inside a tap
+  syncLockScreen();
+});
+
+$('unpair').addEventListener('click', async () => {
+  if (!confirm('Vom PC entkoppeln? Zum erneuten Koppeln brauchst du einen neuen Code vom PC.')) return;
+  try { await post('/api/unpair'); } catch (e) { /* cookie is cleared server-side; show pairing anyway */ }
+  closeSettings();
+  $('silence').pause();
+  show('pair');
+});
+
+// ---- Lock screen / Control Center via Media Session ----
+// iOS shows these controls only while the page plays audio, hence the silent loop.
+let lastMeta = '';
+function syncLockScreen() {
+  if (!('mediaSession' in navigator)) return;
+  const a = $('silence');
+  const s = state;
+  if (!lockOn || !s || !s.hasMedia) {
+    if (!a.paused) a.pause();
+    navigator.mediaSession.metadata = null;
+    lastMeta = '';
+    return;
+  }
+  const meta = [s.title, s.artist, s.album, s.art].join('|');
+  if (meta !== lastMeta) {
+    lastMeta = meta;
+    const artwork = s.art
+      ? [{ src: location.origin + '/api/art?k=' + encodeURIComponent(s.art), sizes: '600x600', type: 'image/jpeg' }]
+      : [{ src: location.origin + '/icon-512.png', sizes: '512x512', type: 'image/png' }];
+    navigator.mediaSession.metadata = new MediaMetadata({ title: s.title || 'Tapeloop', artist: s.artist || '', album: s.album || '', artwork });
+  }
+  navigator.mediaSession.playbackState = s.playing ? 'playing' : 'paused';
+  if (s.playing && a.paused) a.play().catch(() => {});
+  if (!s.playing && !a.paused) a.pause();
+  try {
+    if (s.dur > 0) navigator.mediaSession.setPositionState({ duration: s.dur, position: Math.min(s.pos || 0, s.dur), playbackRate: 1 });
+  } catch (e) { /* not supported */ }
+}
+
+if ('mediaSession' in navigator) {
+  const ms = navigator.mediaSession;
+  const set = (action, fn) => { try { ms.setActionHandler(action, fn); } catch (e) { /* unsupported action */ } };
+  set('play', () => { if (state && !state.playing) command('toggle'); $('silence').play().catch(() => {}); });
+  set('pause', () => { if (state && state.playing) command('toggle'); $('silence').pause(); });
+  set('nexttrack', () => command('next'));
+  set('previoustrack', () => command('prev'));
+  set('seekto', (d) => command('seek', Math.round(d.seekTime)));
+}
+
+// Audio can only start after a tap: resume the silent loop on the first touch.
+document.addEventListener('pointerdown', () => {
+  if (lockOn && state && state.playing && $('silence').paused) $('silence').play().catch(() => {});
+});
+
+// ---- No scrolling, no zooming ----
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+}
+document.addEventListener('touchmove', (e) => {
+  const range = e.target.closest && e.target.closest('input[type="range"], #sheetHandle');
+  if (e.touches.length > 1 || !range) e.preventDefault();
+}, { passive: false });
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 poll();

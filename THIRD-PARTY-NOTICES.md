@@ -35,6 +35,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - **NSIS** (zlib/libpng-Lizenz): erzeugt den Installer. Der Installer enthält den NSIS-Startcode; die Lizenz erlaubt das ohne Hinweispflicht.
 - **Mono C#-Compiler (mcs)**: nur zum Bauen, nichts davon steckt in der App.
 
+## Externe Dienste
+
+- **iTunes Search API** (Apple): nur als Cover-Quelle, wenn Apple Music kein Cover an Windows liefert. Abgefragt werden Titel, Interpret und Album; es wird kein Schlüssel verwendet. Es gelten Apples Bedingungen für die iTunes Search API.
+
 ## Logo und Symbole
 
 Logo (`assets/logo.svg`) und alle Symbole in der Web-App sind eigene Arbeit für dieses Projekt und stehen unter der MIT-Lizenz des Projekts.

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Tapeloop
 {
@@ -131,15 +132,84 @@ namespace Tapeloop
             }
         }
 
+        // Apple Music audio may come from a helper process of its Store package, so match the package path too.
         static bool IsAppleMusicProcess(int pid)
         {
+            var name = ProcessName(pid);
+            return name.StartsWith("AppleMusic", StringComparison.OrdinalIgnoreCase) ||
+                   ProcessPath(pid).IndexOf("AppleInc.AppleMusic", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        static string ProcessName(int pid)
+        {
+            try { using (var p = Process.GetProcessById(pid)) return p.ProcessName; }
+            catch (Exception) { return ""; }
+        }
+
+        static string ProcessPath(int pid)
+        {
+            var h = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, pid);
+            if (h == IntPtr.Zero) return "";
             try
             {
-                using (var p = Process.GetProcessById(pid))
-                    return p.ProcessName.StartsWith("AppleMusic", StringComparison.OrdinalIgnoreCase);
+                var sb = new StringBuilder(1024);
+                var size = sb.Capacity;
+                return QueryFullProcessImageName(h, 0, sb, ref size) ? sb.ToString() : "";
             }
-            catch (Exception) { return false; }
+            finally { CloseHandle(h); }
         }
+
+        static DateTime nextDump;
+
+        // Diagnostics: list every audio session once a minute while Apple Music plays but no session matched.
+        public static void DumpSessionsIfMissing()
+        {
+            if (DateTime.UtcNow < nextDump) return;
+            nextDump = DateTime.UtcNow.AddSeconds(60);
+            IMMDeviceEnumerator en = null;
+            IMMDevice dev = null;
+            object mgrObj = null;
+            IAudioSessionEnumerator sessions = null;
+            var lines = new List<string>();
+            try
+            {
+                dev = DefaultDevice(out en);
+                var iid = typeof(IAudioSessionManager2).GUID;
+                dev.Activate(ref iid, 23, IntPtr.Zero, out mgrObj);
+                ((IAudioSessionManager2)mgrObj).GetSessionEnumerator(out sessions);
+                int count;
+                sessions.GetCount(out count);
+                for (var i = 0; i < count; i++)
+                {
+                    object ctl = null;
+                    try
+                    {
+                        sessions.GetSession(i, out ctl);
+                        uint pid;
+                        int state;
+                        ((IAudioSessionControl2)ctl).GetProcessId(out pid);
+                        ((IAudioSessionControl2)ctl).GetState(out state);
+                        var path = ProcessPath((int)pid);
+                        lines.Add("pid " + pid + " " + ProcessName((int)pid) + " state " + state + " " +
+                                  (path.Length > 90 ? "…" + path.Substring(path.Length - 90) : path));
+                    }
+                    catch (Exception e) { lines.Add("session " + i + ": " + e.GetBaseException().Message); }
+                    finally { Release(ctl); }
+                }
+            }
+            catch (Exception e) { Log.Error("Session dump failed", e); }
+            finally { Release(sessions); Release(mgrObj); Release(dev); Release(en); }
+            Log.Write("No Apple Music audio session. Sessions: " + string.Join(" | ", lines));
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern IntPtr OpenProcess(int access, bool inherit, int pid);
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        static extern bool QueryFullProcessImageName(IntPtr process, int flags, StringBuilder name, ref int size);
+
+        [DllImport("kernel32.dll")]
+        static extern bool CloseHandle(IntPtr handle);
 
         static void Release(object o)
         {

@@ -12,7 +12,7 @@ if not ART.exists():  # abstract demo cover, no real album art
 
 STATE = {"hasMedia": True, "app": "Apple Music", "title": "Midnight Drive", "artist": "Nova Lines",
          "album": "Night Shift", "playing": True, "canPrev": True, "canNext": True, "canToggle": True,
-         "canSeek": True, "dur": 214, "pos": 83, "art": "demo", "vol": 0.62, "appVol": 0.8}
+         "canSeek": True, "dur": 214, "pos": 83, "art": "demo", "vol": 0.62, "appVol": 0.8, "pc": "WOHNZIMMER-PC"}
 PAIR = {"code": "482913", "url": "http://192.168.1.20:47811/", "lan": True, "seconds": 287, "devices": 1}
 
 

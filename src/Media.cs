@@ -21,6 +21,8 @@ namespace Tapeloop
         static byte[] artBytes;
         static string artType;
         static DateTime artRetryAt;
+        static string lookupKey;
+        public static string LastAumid { get; private set; }
         static DateTime nextInit;
 
         public static bool Available { get; private set; }
@@ -152,7 +154,10 @@ namespace Tapeloop
                     st["canSeek"] = dur > 0 && (bool)Get(tControls, ctl, "IsPlaybackPositionEnabled");
                     st["dur"] = Math.Round(Math.Max(dur, 0), 1);
                     st["pos"] = Math.Round(Math.Max(p, 0), 1);
+                    LastAumid = aumid;
                     st["art"] = UpdateArt(props, aumid + "|" + title + "|" + artist + "|" + album);
+                    if (st["art"] == null && IsAppleMusic(aumid)) StartLookup(artKey, title, artist, album);
+                    if (st["art"] == null && artBytes != null) st["art"] = artKey; // lookup finished meanwhile
                 }
                 catch (Exception e)
                 {
@@ -216,6 +221,25 @@ namespace Tapeloop
             tReader.GetMethod("ReadBytes").Invoke(reader, new object[] { bytes });
             ((IDisposable)reader).Dispose();
             return bytes.Length > 0 ? bytes : null;
+        }
+
+        // Fallback when Apple Music gives Windows no cover: Apple's public iTunes Search API, fixed host, no key.
+        // Only artist/title/album of Apple Music tracks are sent, to Apple. Runs once per track in the background.
+        static void StartLookup(string key, string title, string artist, string album)
+        {
+            if (lookupKey == key || string.IsNullOrEmpty(title)) return;
+            lookupKey = key;
+            Task.Run(() =>
+            {
+                try
+                {
+                    var bytes = Itunes.Cover(title, artist, album);
+                    lock (Gate)
+                        if (artKey == key && artBytes == null && bytes != null) { artBytes = bytes; artType = "image/jpeg"; }
+                    if (bytes == null) Log.Write("Cover lookup: no match");
+                }
+                catch (Exception e) { Log.Error("Cover lookup failed", e); }
+            });
         }
 
         public static byte[] Art(string key, out string contentType)
