@@ -1,0 +1,16 @@
+body { -webkit-user-select: text; user-select: text; }
+.desk { max-width: 920px; justify-content: flex-start; padding-top: 48px; }
+.desk header { display: flex; align-items: center; gap: 16px; }
+.desk header h1 { margin: 0; font-size: 30px; font-weight: 700; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.steps section { background: var(--card); border-radius: 18px; padding: 20px; display: grid; gap: 10px; align-content: start; justify-items: start; }
+.steps h2 { margin: 0; font-size: 19px; }
+.steps p { margin: 0; color: var(--text2); }
+.step { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); font-weight: 700; font-size: 15px; }
+#qr { width: 200px; height: 200px; border-radius: 12px; background: #FFFFFF; image-rendering: pixelated; }
+.url { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+#pin { font: 700 44px/1.1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.06em; color: var(--text) !important; }
+#pin.expired { opacity: 0.3; }
+.hint { font-size: 14px; color: var(--text2); }
+.secondary { height: 40px; padding: 0 18px; border-radius: 10px; background: var(--track); font-weight: 600; }
+.warn { margin: 0; padding: 12px 16px; border-radius: 12px; background: #3A2A10; color: #FFE3B0; }

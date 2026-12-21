@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BetterRemote – iPhone koppeln</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/pair.css">
+  <script src="/qrcode.js" defer></script>
+  <script src="/pair.js" defer></script>
+</head>
+<body>
+  <main class="desk">
+    <header>
+      <img src="/logo.svg" alt="" width="56" height="56">
+      <h1>iPhone koppeln</h1>
+    </header>
+
+    <p class="warn" id="warn" hidden>BetterRemote ist nur auf diesem PC erreichbar. Bitte neu installieren, damit das iPhone zugreifen kann.</p>
+
+    <div class="steps">
+      <section>
+        <span class="step">1</span>
+        <h2>Web-App öffnen</h2>
+        <p>Mit der iPhone-Kamera scannen. Das iPhone muss im gleichen WLAN sein.</p>
+        <img id="qr" alt="QR-Code mit der Adresse der Web-App" width="200" height="200">
+        <p class="url" id="url"></p>
+      </section>
+      <section>
+        <span class="step">2</span>
+        <h2>Zum Home-Bildschirm</h2>
+        <p>In Safari auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b>.</p>
+      </section>
+      <section>
+        <span class="step">3</span>
+        <h2>Code eingeben</h2>
+        <p>Die Web-App vom Home-Bildschirm öffnen und diesen Code eingeben.</p>
+        <p id="pin" aria-live="polite">------</p>
+        <p class="hint" id="expires"></p>
+        <button class="secondary" id="renew">Neuer Code</button>
+      </section>
+    </div>
+    <p class="hint" id="devices"></p>
+  </main>
+</body>
+</html>
