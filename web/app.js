@@ -181,7 +181,14 @@ $('lockscreen').addEventListener('change', (e) => {
   lockOn = e.target.checked;
   store.set('tapeloop.lockscreen', lockOn ? '1' : '0');
   lastMeta = '';
-  if (lockOn) $('silence').play().catch(() => {}); // must start inside a tap
+  if (lockOn) {
+    $('silence').play().catch(() => { // must start inside a tap
+      lockOn = false;
+      e.target.checked = false;
+      store.set('tapeloop.lockscreen', '0');
+      alert('Die Sperrbildschirm-Steuerung konnte nicht gestartet werden.');
+    });
+  }
   syncLockScreen();
 });
 

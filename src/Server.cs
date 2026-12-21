@@ -17,7 +17,7 @@ namespace Tapeloop
     {
         public const int Port = 47811;
         const string CsrfHeader = "X-Tapeloop";
-        const string Csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
+        const string Csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; " +
                            "connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
         static readonly string[] LocalOnly = { "/pair.html", "/pair.js", "/pair.css", "/qrcode.js" };
         static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
